@@ -547,18 +547,44 @@
     }
 
     .alt-card {
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-radius: 12px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       cursor: pointer;
     }
 
     .alt-card:hover { border-color: var(--accent); }
+
+    .alt-thumb-wrap {
+      width: 68px;
+      height: 42px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #09090b;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .alt-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .alt-thumb-empty {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
 
     .history-item {
       padding: 12px;
@@ -613,40 +639,6 @@
     .bank-subtab-btn.active {
       background: var(--accent);
       color: #ffffff;
-    }
-
-    .exo-picker-box {
-      max-height: 190px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface-2);
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .exo-picker-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 6px;
-      border-radius: 7px;
-      font-size: 0.82rem;
-      cursor: pointer;
-      margin-bottom: 0;
-      color: var(--text);
-    }
-
-    .exo-picker-row:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .exo-picker-row input[type="checkbox"] {
-      width: auto;
-      margin: 0;
-      accent-color: var(--accent);
     }
 
     .session-edit-item {
@@ -1009,7 +1001,11 @@
     }
 
     function getExo(id) {
-      return exercises.find(e => e.id === id) || exercises[0] || { id: "", nom: "Exercice supprimé", muscles: [], equip: "", yt: "", alternatives: [] };
+      return exercises.find(e => e.id === id) || exercises[0] || { id: "", nom: "Exercice supprimé", pattern: "", muscles: [], equip: "", yt: "", alternatives: [] };
+    }
+
+    function normalizeCategory(str) {
+      return String(str || "").trim().toLowerCase();
     }
 
     function extractYouTubeId(url) {
@@ -1172,7 +1168,7 @@
       else if (state.tab === "bank") renderBank(main);
     }
 
-    // --- ÉCRAN 1 : PRÉPARATION DE SÉANCE & FOCUS MUSCLE (INCHANGÉ) ---
+    // --- ÉCRAN 1 : PRÉPARATION DE SÉANCE & FOCUS MUSCLE ---
     function getActiveProgram() {
       const keys = Object.keys(programs);
       if (keys.length === 0) programs = JSON.parse(JSON.stringify(DEFAULT_PROGRAMS));
@@ -1558,32 +1554,62 @@
       render();
     }
 
-    // --- MODALE REMPLACEMENT RAPIDE (UTILISE UNIQUEMENT LES ALTERNATIVES DÉFINIES) ---
+    // --- MODALE REMPLACEMENT RAPIDE (BASÉE SUR LA CATÉGORIE / PATTERN) ---
     function openReplaceModal() {
       const item = state.sessionItems[state.activeIndex];
       const currentExo = getExo(item.exoId);
-      document.getElementById("replaceSubtitle").textContent =
-        `Actuel : ${currentExo.nom} (${currentExo.pattern || (currentExo.muscles || []).join(", ")})`;
+      const rawPattern = (currentExo.pattern || "").trim();
+      const normPattern = normalizeCategory(rawPattern);
 
-      const allowedIds = Array.isArray(currentExo.alternatives) ? currentExo.alternatives : [];
-      const alts = allowedIds
-        .filter(id => id !== currentExo.id)
-        .map(id => exercises.find(e => e.id === id))
-        .filter(Boolean);
+      document.getElementById("replaceSubtitle").textContent =
+        `Actuel : ${currentExo.nom} (${rawPattern || "Sans catégorie"})`;
 
       const listEl = document.getElementById("replaceList");
-      if (alts.length === 0) {
-        listEl.innerHTML = `<div class="muted">Aucune alternative définie pour cet exercice. Tu peux en cocher dans l'onglet <strong>Banque → Exercices → Modifier</strong>.</div>`;
+
+      // Cas particulier 1 : Catégorie vide ou non définie -> message explicite + repli sur tous les autres exercices
+      let alts = [];
+      let bannerHtml = "";
+
+      if (!normPattern) {
+        bannerHtml = `
+          <div class="alert-box alert-warn" style="margin-bottom:4px;">
+            <div>⚠️</div>
+            <div>Aucune catégorie définie pour cet exercice. Affichage de l'ensemble du catalogue en repli.</div>
+          </div>`;
+        alts = exercises.filter(e => e.id !== currentExo.id);
       } else {
-        listEl.innerHTML = alts.map(alt => `
-          <div class="alt-card" onclick="applyReplacement('${alt.id}')">
-            <div>
-              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(alt.nom)}</div>
-              <div class="muted" style="font-size:0.75rem;">${escapeHtml(alt.equip || "")} · ${(alt.muscles || []).join(", ")}</div>
+        // Cas particulier 3 : Comparaison normalisée (trim + lowercase)
+        alts = exercises.filter(
+          e => e.id !== currentExo.id && normalizeCategory(e.pattern) === normPattern
+        );
+      }
+
+      // Cas particulier 2 : Aucun autre exercice dans cette catégorie
+      if (alts.length === 0) {
+        listEl.innerHTML = bannerHtml + `
+          <div class="muted" style="padding:8px 0;">
+            Aucun autre exercice dans la catégorie <strong>« ${escapeHtml(rawPattern)} »</strong>. Tu peux en créer ou modifier la catégorie dans l'onglet <strong>Banque → Exercices</strong>.
+          </div>`;
+      } else {
+        listEl.innerHTML = bannerHtml + alts.map(alt => {
+          const ytId = extractYouTubeId(alt.yt);
+          const thumbHtml = ytId
+            ? `<div class="alt-thumb-wrap"><img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${ytId}/default.jpg';" alt="${escapeAttr(alt.nom)}" /></div>`
+            : `<div class="alt-thumb-wrap"><span class="alt-thumb-empty">🎬 —</span></div>`;
+
+          const extraCat = !normPattern && alt.pattern ? ` · ${escapeHtml(alt.pattern)}` : "";
+
+          return `
+            <div class="alt-card" onclick="applyReplacement('${alt.id}')">
+              ${thumbHtml}
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:700; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(alt.nom)}</div>
+                <div class="muted" style="font-size:0.75rem; margin-top:2px;">${escapeHtml(alt.equip || "")} · ${(alt.muscles || []).join(", ")}${extraCat}</div>
+              </div>
+              <span class="tag" style="flex-shrink:0;">Choisir</span>
             </div>
-            <span class="tag">Choisir</span>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
 
       document.getElementById("replaceModal").classList.add("open");
@@ -1719,7 +1745,7 @@
       }
     }
 
-    // --- SOUS-ONGLET A : EXERCICES (AJOUTER, MODIFIER VIDÉO/ALTERNATIVES, SUPPRIMER) ---
+    // --- SOUS-ONGLET A : EXERCICES (AJOUTER, MODIFIER VIDÉO/CATÉGORIE, SUPPRIMER) ---
     function renderBankExercises(main, subNavHtml) {
       const q = bankExoSearch.trim().toLowerCase();
       const filtered = q
@@ -1733,18 +1759,21 @@
       const rowsHtml = filtered.length === 0
         ? `<div class="muted" style="padding:8px 0;">Aucun exercice trouvé.</div>`
         : filtered.map(e => {
-            const altCount = Array.isArray(e.alternatives) ? e.alternatives.length : 0;
+            const normCat = normalizeCategory(e.pattern);
+            const altCount = normCat
+              ? exercises.filter(other => other.id !== e.id && normalizeCategory(other.pattern) === normCat).length
+              : 0;
             const hasYt = Boolean(e.yt && e.yt.trim());
             return `
               <div class="exo-mini-item">
                 <div style="min-width:0; flex:1;">
                   <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(e.nom)}</div>
                   <div class="muted" style="font-size:0.72rem; margin-top:2px;">
-                    ${escapeHtml(e.pattern || "Général")} · ${(e.muscles || []).join(", ")}
+                    ${escapeHtml(e.pattern || "Sans catégorie")} · ${(e.muscles || []).join(", ")}
                   </div>
                   <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
                     <span class="tag" style="font-size:0.65rem;">${hasYt ? "🎬 Vidéo OK" : "⚠️ Sans vidéo"}</span>
-                    <span class="tag" style="font-size:0.65rem;">⇄ ${altCount} alt.</span>
+                    <span class="tag" style="font-size:0.65rem;">⇄ ${altCount} alt. (catégorie)</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:5px; flex-shrink:0;">
@@ -1771,22 +1800,28 @@
       `;
     }
 
+    function getUniquePatterns() {
+      const seen = new Map();
+      exercises.forEach(e => {
+        const raw = (e.pattern || "").trim();
+        const norm = normalizeCategory(raw);
+        if (norm && !seen.has(norm)) {
+          seen.set(norm, raw);
+        }
+      });
+      return Array.from(seen.values()).sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
+    }
+
     function openEditExoModal(exoId) {
       const isNew = !exoId;
       const exo = isNew
-        ? { id: "exo_" + Date.now(), nom: "", pattern: "", muscles: [], equip: "Machine", yt: "", alternatives: [], conseil: "" }
+        ? { id: "exo_" + Date.now(), nom: "", pattern: "", muscles: [], equip: "Machine", yt: "", conseil: "" }
         : getExo(exoId);
 
-      const selectedAlts = new Set(Array.isArray(exo.alternatives) ? exo.alternatives : []);
-      const otherExos = exercises.filter(e => e.id !== exo.id);
-
-      const altCheckboxesHtml = otherExos.map(other => `
-        <label class="exo-picker-row">
-          <input type="checkbox" class="edit-exo-alt-cb" value="${other.id}" ${selectedAlts.has(other.id) ? "checked" : ""} />
-          <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(other.nom)}</span>
-          <span class="muted" style="font-size:0.68rem;">${escapeHtml(other.pattern || (other.muscles || [])[0] || "")}</span>
-        </label>
-      `).join("");
+      const patterns = getUniquePatterns();
+      const datalistOptionsHtml = patterns
+        .map(p => `<option value="${escapeAttr(p)}"></option>`)
+        .join("");
 
       const content = document.getElementById("editExoModalContent");
       content.innerHTML = `
@@ -1797,18 +1832,25 @@
 
         <div>
           <label for="edExoNom">Nom de l'exercice *</label>
-          <input id="edExoNom" type="text" value="${escapeAttr(exo.nom)}" placeholder="ex: Développé couché" />
+          <input id="edExoNom" type="text" value="${escapeAttr(exo.nom)}" placeholder="ex: Développé couché" required />
         </div>
 
         <div class="grid-2">
           <div>
-            <label for="edExoPattern">Catégorie / Pattern</label>
-            <input id="edExoPattern" type="text" value="${escapeAttr(exo.pattern || "")}" placeholder="ex: Poussée horizontale" />
+            <label for="edExoPattern">Catégorie / Pattern *</label>
+            <input id="edExoPattern" type="text" list="patternSuggestions" value="${escapeAttr(exo.pattern || "")}" placeholder="ex: Poussée horizontale" autocomplete="off" required />
+            <datalist id="patternSuggestions">
+              ${datalistOptionsHtml}
+            </datalist>
           </div>
           <div>
             <label for="edExoEquip">Équipement</label>
             <input id="edExoEquip" type="text" value="${escapeAttr(exo.equip || "")}" placeholder="ex: Barre, Machine..." />
           </div>
+        </div>
+
+        <div class="muted" style="font-size:0.75rem; margin-top:-4px;">
+          💡 Tous les exercices partageant la même <strong>Catégorie / Pattern</strong> seront automatiquement proposés comme alternatives via le bouton « ⇄ Changer ».
         </div>
 
         <div>
@@ -1829,14 +1871,6 @@
           <input id="edExoConseil" type="text" value="${escapeAttr(exo.conseil || "")}" placeholder="ex: Descente contrôlée 2-3s..." />
         </div>
 
-        <div>
-          <label>Exercices alternatifs autorisés (bouton « ⇄ Changer »)</label>
-          <input type="text" placeholder="🔍 Filtrer les alternatives..." style="margin-bottom:6px; padding:7px 9px; font-size:0.82rem;" oninput="filterAltPicker(this.value)" />
-          <div class="exo-picker-box" id="editExoAltList">
-            ${altCheckboxesHtml}
-          </div>
-        </div>
-
         <div class="grid-2" style="margin-top:4px;">
           <button class="btn btn-secondary" onclick="closeEditExoModal()">Annuler</button>
           <button class="btn btn-primary" onclick="saveEditedExercise('${isNew ? "" : exo.id}')">✓ Enregistrer</button>
@@ -1844,14 +1878,6 @@
       `;
 
       document.getElementById("editExoModal").classList.add("open");
-    }
-
-    function filterAltPicker(query) {
-      const q = query.trim().toLowerCase();
-      document.querySelectorAll("#editExoAltList .exo-picker-row").forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = (!q || text.includes(q)) ? "flex" : "none";
-      });
     }
 
     function closeEditExoModal() {
@@ -1862,18 +1888,27 @@
       const nom = document.getElementById("edExoNom").value.trim();
       if (!nom) return showToast("Entre un nom d'exercice");
 
-      const pattern = document.getElementById("edExoPattern").value.trim() || "Général";
+      const rawPattern = document.getElementById("edExoPattern").value.trim();
+      if (!rawPattern) {
+        document.getElementById("edExoPattern").focus();
+        return showToast("La Catégorie / Pattern est obligatoire");
+      }
+
+      // Harmonise la casse avec une catégorie existante si elle correspond (insensible à la casse)
+      const normPattern = normalizeCategory(rawPattern);
+      const existingMatch = getUniquePatterns().find(p => normalizeCategory(p) === normPattern);
+      const pattern = existingMatch || rawPattern;
+
       const equip = document.getElementById("edExoEquip").value.trim() || "Libre";
       const musclesRaw = document.getElementById("edExoMuscles").value.trim();
       const muscles = musclesRaw ? musclesRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
       const yt = document.getElementById("edExoYt").value.trim();
       const conseil = document.getElementById("edExoConseil").value.trim();
-      const alternatives = Array.from(document.querySelectorAll(".edit-exo-alt-cb:checked")).map(cb => cb.value);
 
       if (existingId) {
         const idx = exercises.findIndex(e => e.id === existingId);
         if (idx !== -1) {
-          exercises[idx] = { ...exercises[idx], nom, pattern, equip, muscles, yt, conseil, alternatives };
+          exercises[idx] = { ...exercises[idx], nom, pattern, equip, muscles, yt, conseil };
         }
         showToast("Exercice mis à jour");
       } else {
@@ -1884,8 +1919,7 @@
           equip,
           muscles,
           yt,
-          conseil,
-          alternatives
+          conseil
         });
         showToast("Exercice créé");
       }
@@ -1899,7 +1933,6 @@
       const exo = getExo(id);
       if (!confirm(`Supprimer l'exercice « ${exo.nom} » de la base ?`)) return;
       exercises = exercises.filter(e => e.id !== id);
-      // Nettoyer les références dans les alternatives et les séances
       exercises.forEach(e => {
         if (Array.isArray(e.alternatives)) {
           e.alternatives = e.alternatives.filter(aid => aid !== id);
@@ -2238,7 +2271,7 @@
 
         <div class="card">
           <h2>Sauvegarde & transfert (JSON)</h2>
-          <p class="muted" style="margin:4px 0 12px;">Exporte toute ta base personnalisée (exercices, liens YouTube, alternatives, séances, programmes et historique) pour la sauvegarder ou la restaurer.</p>
+          <p class="muted" style="margin:4px 0 12px;">Exporte toute ta base personnalisée (exercices, liens YouTube, séances, programmes et historique) pour la sauvegarder ou la restaurer.</p>
           <div class="grid-2">
             <button class="btn btn-secondary btn-sm" onclick="exportJson()">⬇ Exporter JSON</button>
             <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFileInp').click()">⬆ Importer JSON</button>
