@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_content = '''<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -175,6 +175,11 @@
     .btn-success { background: var(--accent-2); color: #ffffff; width: 100%; }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { border-color: #52525b; }
+    .btn-danger-soft {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
     .btn-ghost-danger {
       background: transparent;
       color: var(--muted);
@@ -188,7 +193,8 @@
       color: #fca5a5;
       background: rgba(220, 38, 38, 0.14);
     }
-    .btn-sm { padding: 8px 11px; font-size: 0.8rem; border-radius: 9px; }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; border-radius: 9px; }
+    .btn-xs { padding: 5px 8px; font-size: 0.74rem; border-radius: 7px; }
 
     .alert-box {
       border-radius: 12px;
@@ -516,7 +522,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(9, 9, 11, 0.82);
+      background: rgba(9, 9, 11, 0.85);
       z-index: 50;
       display: none;
       align-items: flex-end;
@@ -528,7 +534,7 @@
     .modal-sheet {
       width: 100%;
       max-width: 480px;
-      max-height: 82dvh;
+      max-height: 88dvh;
       background: var(--surface);
       border-top-left-radius: 20px;
       border-top-right-radius: 20px;
@@ -581,8 +587,36 @@
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
+    /* Bank / DB Manager styles */
+    .bank-subtabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .bank-subtab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .bank-subtab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
     .exo-picker-box {
-      max-height: 170px;
+      max-height: 190px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -601,6 +635,8 @@
       border-radius: 7px;
       font-size: 0.82rem;
       cursor: pointer;
+      margin-bottom: 0;
+      color: var(--text);
     }
 
     .exo-picker-row:hover {
@@ -611,6 +647,39 @@
       width: auto;
       margin: 0;
       accent-color: var(--accent);
+    }
+
+    .session-edit-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .session-edit-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .session-edit-params {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .session-edit-params label {
+      font-size: 0.68rem;
+      margin-bottom: 2px;
+    }
+
+    .session-edit-params input {
+      padding: 6px 7px;
+      font-size: 0.82rem;
     }
   </style>
 </head>
@@ -650,7 +719,7 @@
     </nav>
   </div>
 
-  <!-- Modal Remplacement d'exercice -->
+  <!-- Modal Remplacement d'exercice en séance -->
   <div class="modal-backdrop" id="replaceModal" onclick="if(event.target===this) closeReplaceModal()">
     <div class="modal-sheet">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -662,87 +731,97 @@
     </div>
   </div>
 
+  <!-- Modal Édition d'un exercice dans la base -->
+  <div class="modal-backdrop" id="editExoModal" onclick="if(event.target===this) closeEditExoModal()">
+    <div class="modal-sheet" id="editExoModalContent"></div>
+  </div>
+
+  <!-- Modal Édition d'une séance dans la base -->
+  <div class="modal-backdrop" id="editSessionModal" onclick="if(event.target===this) closeEditSessionModal()">
+    <div class="modal-sheet" id="editSessionModalContent"></div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. BASE D'EXERCICES & PROGRAMMES (issus des 2 PDF + liens YouTube)
+    // 1. BASE D'EXERCICES & PROGRAMMES
     // =========================================================================
     const DEFAULT_EXERCISES = [
       // Poussée horizontale
-      { id: "chest_press", nom: "Chest press", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/mwey3napa4o", conseil: "2-3s en excentrique, omoplates fixes, poussée explosive." },
-      { id: "dev_couche", nom: "Développé couché", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Barre", yt: "https://youtu.be/5qeJJjvnX8A", conseil: "Pieds ancrés, gainage transverse, amplitude contrôlée." },
-      { id: "dev_incline_halt", nom: "Développé couché incliné haltères", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Épaules", "Triceps"], equip: "Haltères", yt: "https://youtu.be/yPNp9k7E-7E", conseil: "Inclinaison modérée (15-30°), descente maîtrisée." },
-      { id: "dev_decline_halt", nom: "Développé décliné aux haltères", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Haltères", yt: "https://youtu.be/5inHGMGgjGg", conseil: "Contrôle en bas du mouvement sans rebond." },
-      { id: "pompes", nom: "Pompes", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/Nj1k8fIiNPU", conseil: "Gainage abdos/fessiers, corps aligné." },
+      { id: "chest_press", nom: "Chest press", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/mwey3napa4o", alternatives: ["dev_couche", "dev_incline_halt", "dev_decline_halt", "pompes"], conseil: "2-3s en excentrique, omoplates fixes, poussée explosive." },
+      { id: "dev_couche", nom: "Développé couché", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Barre", yt: "https://youtu.be/5qeJJjvnX8A", alternatives: ["chest_press", "dev_incline_halt", "dev_decline_halt", "pompes"], conseil: "Pieds ancrés, gainage transverse, amplitude contrôlée." },
+      { id: "dev_incline_halt", nom: "Développé couché incliné haltères", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Épaules", "Triceps"], equip: "Haltères", yt: "https://youtu.be/yPNp9k7E-7E", alternatives: ["chest_press", "dev_couche", "dev_decline_halt", "pompes"], conseil: "Inclinaison modérée (15-30°), descente maîtrisée." },
+      { id: "dev_decline_halt", nom: "Développé décliné aux haltères", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Haltères", yt: "https://youtu.be/5inHGMGgjGg", alternatives: ["chest_press", "dev_couche", "dev_incline_halt", "pompes"], conseil: "Contrôle en bas du mouvement sans rebond." },
+      { id: "pompes", nom: "Pompes", pattern: "Poussée horizontale", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/Nj1k8fIiNPU", alternatives: ["chest_press", "dev_couche", "dev_incline_halt", "dev_decline_halt"], conseil: "Gainage abdos/fessiers, corps aligné." },
 
       // Poussée vers le bas
-      { id: "dips_gravitron", nom: "Dips gravitron", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/0RlVACWgV-k", conseil: "Buste légèrement incliné pour solliciter pectoraux/triceps en sécurité." },
-      { id: "dips", nom: "Dips", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/JNyldDIINn0", conseil: "Amplitude propre sans forcer sur l'avant de l'épaule." },
-      { id: "dips_lestes", nom: "Dips (lesté)", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/Zs3fs6bacNA", conseil: "Charge progressive uniquement sur une exécution maîtrisée." },
+      { id: "dips_gravitron", nom: "Dips gravitron", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/0RlVACWgV-k", alternatives: ["dips", "dips_lestes"], conseil: "Buste légèrement incliné pour solliciter pectoraux/triceps en sécurité." },
+      { id: "dips", nom: "Dips", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/JNyldDIINn0", alternatives: ["dips_gravitron", "dips_lestes"], conseil: "Amplitude propre sans forcer sur l'avant de l'épaule." },
+      { id: "dips_lestes", nom: "Dips (lesté)", pattern: "Poussée vers le bas", muscles: ["Pectoraux", "Triceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/Zs3fs6bacNA", alternatives: ["dips_gravitron", "dips"], conseil: "Charge progressive uniquement sur une exécution maîtrisée." },
 
       // Tirage horizontal
-      { id: "chest_supported_row", nom: "Chest supported row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/ATC0gO2EnaQ", conseil: "Buste calé contre le dossier, tire avec les coudes." },
-      { id: "cable_row", nom: "Cable row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poulie", yt: "https://youtu.be/SyRDD_KwTPI", conseil: "Évite de balancer le buste, marque la contraction." },
-      { id: "pendlay_row", nom: "Pendlay row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Barre", yt: "https://youtu.be/StSiM16UH4I", conseil: "Barre posée au sol entre chaque répétition, dos neutre." },
-      { id: "rowing_inverse", nom: "Rowing inversé", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/SKm51KTuQms", conseil: "Corps gainé comme une planche, tire la poitrine vers la barre." },
-      { id: "rowing_inverse_sureleve", nom: "Rowing inversé surélevé", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/BZSvEEQzmbk", conseil: "Version accessible ou en drop set mécanique." },
+      { id: "chest_supported_row", nom: "Chest supported row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Machine", yt: "https://youtu.be/ATC0gO2EnaQ", alternatives: ["cable_row", "pendlay_row", "rowing_inverse", "rowing_inverse_sureleve"], conseil: "Buste calé contre le dossier, tire avec les coudes." },
+      { id: "cable_row", nom: "Cable row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poulie", yt: "https://youtu.be/SyRDD_KwTPI", alternatives: ["chest_supported_row", "pendlay_row", "rowing_inverse", "rowing_inverse_sureleve"], conseil: "Évite de balancer le buste, marque la contraction." },
+      { id: "pendlay_row", nom: "Pendlay row", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Barre", yt: "https://youtu.be/StSiM16UH4I", alternatives: ["chest_supported_row", "cable_row", "rowing_inverse", "rowing_inverse_sureleve"], conseil: "Barre posée au sol entre chaque répétition, dos neutre." },
+      { id: "rowing_inverse", nom: "Rowing inversé", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/SKm51KTuQms", alternatives: ["chest_supported_row", "cable_row", "pendlay_row", "rowing_inverse_sureleve"], conseil: "Corps gainé comme une planche, tire la poitrine vers la barre." },
+      { id: "rowing_inverse_sureleve", nom: "Rowing inversé surélevé", pattern: "Tirage horizontal", muscles: ["Dos", "Biceps", "Épaules"], equip: "Poids du corps", yt: "https://youtu.be/BZSvEEQzmbk", alternatives: ["chest_supported_row", "cable_row", "pendlay_row", "rowing_inverse"], conseil: "Version accessible ou en drop set mécanique." },
 
       // Tirage vertical
-      { id: "traction_gravitron", nom: "Traction gravitron", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Machine", yt: "https://youtu.be/ihRROttXhTM", conseil: "Descente contrôlée 2-3s, abaisse bien les épaules." },
-      { id: "traction", nom: "Traction", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poids du corps", yt: "https://youtu.be/Meej_l-agiY", conseil: "Tire les coudes vers le bas et l'arrière." },
-      { id: "tractions_lestees", nom: "Tractions lestées", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poids du corps", yt: "https://youtu.be/R1lWK3B9iio", conseil: "Amplitude complète, sans à-coups." },
-      { id: "tirage_vertical", nom: "Tirage vertical", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poulie", yt: "https://youtu.be/5PHzAe1LWGc", conseil: "Contrôle la remontée des bras pour étirer le grand dorsal." },
+      { id: "traction_gravitron", nom: "Traction gravitron", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Machine", yt: "https://youtu.be/ihRROttXhTM", alternatives: ["traction", "tractions_lestees", "tirage_vertical"], conseil: "Descente contrôlée 2-3s, abaisse bien les épaules." },
+      { id: "traction", nom: "Traction", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poids du corps", yt: "https://youtu.be/Meej_l-agiY", alternatives: ["traction_gravitron", "tractions_lestees", "tirage_vertical"], conseil: "Tire les coudes vers le bas et l'arrière." },
+      { id: "tractions_lestees", nom: "Tractions lestées", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poids du corps", yt: "https://youtu.be/R1lWK3B9iio", alternatives: ["traction_gravitron", "traction", "tirage_vertical"], conseil: "Amplitude complète, sans à-coups." },
+      { id: "tirage_vertical", nom: "Tirage vertical", pattern: "Tirage vertical", muscles: ["Dos", "Biceps"], equip: "Poulie", yt: "https://youtu.be/5PHzAe1LWGc", alternatives: ["traction_gravitron", "traction", "tractions_lestees"], conseil: "Contrôle la remontée des bras pour étirer le grand dorsal." },
 
       // Poussée verticale & Upright row
-      { id: "shoulder_press", nom: "Shoulder press", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Machine", yt: "https://youtu.be/Meej_l-agiY", conseil: "Reste gainé, évite de cambrer excessivement en poussant." },
-      { id: "dev_militaire_debout", nom: "Développé militaire debout", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Barre", yt: "https://youtu.be/gZC6bAze5to", conseil: "Fessiers et abdos serrés pour stabiliser le tronc." },
-      { id: "dev_militaire_assis", nom: "Développé militaire assis", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Barre", yt: "https://youtu.be/EQWv6bfd1y8", conseil: "Descente contrôlée jusqu'au niveau du menton/clavicules." },
-      { id: "dev_militaire_halt_assis", nom: "Développé militaire haltères assis", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Haltères", yt: "https://youtu.be/h_IbZM7zNNU", conseil: "Trajectoire fluide sans cogner les haltères en haut." },
-      { id: "pike_press", nom: "Pike press", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Poids du corps", yt: "https://youtu.be/03RbzmNXzt0", conseil: "Hanches hautes, tête passant vers l'avant des mains." },
-      { id: "rowing_vertical_barre", nom: "Rowing vertical à la barre", pattern: "Upright row", muscles: ["Épaules", "Dos"], equip: "Barre", yt: "https://youtu.be/3tKJH91t82c", conseil: "Prise suffisamment large pour le confort des épaules et poignets." },
-      { id: "rowing_vertical_halteres", nom: "Rowing vertical aux haltères", pattern: "Upright row", muscles: ["Épaules", "Dos"], equip: "Haltères", yt: "https://youtu.be/0RlVACWgV-k", conseil: "Mouvement naturel et sans douleur articulaire." },
+      { id: "shoulder_press", nom: "Shoulder press", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Machine", yt: "https://youtu.be/Meej_l-agiY", alternatives: ["dev_militaire_debout", "dev_militaire_assis", "dev_militaire_halt_assis", "pike_press"], conseil: "Reste gainé, évite de cambrer excessivement en poussant." },
+      { id: "dev_militaire_debout", nom: "Développé militaire debout", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Barre", yt: "https://youtu.be/gZC6bAze5to", alternatives: ["shoulder_press", "dev_militaire_assis", "dev_militaire_halt_assis", "pike_press"], conseil: "Fessiers et abdos serrés pour stabiliser le tronc." },
+      { id: "dev_militaire_assis", nom: "Développé militaire assis", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Barre", yt: "https://youtu.be/EQWv6bfd1y8", alternatives: ["shoulder_press", "dev_militaire_debout", "dev_militaire_halt_assis", "pike_press"], conseil: "Descente contrôlée jusqu'au niveau du menton/clavicules." },
+      { id: "dev_militaire_halt_assis", nom: "Développé militaire haltères assis", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Haltères", yt: "https://youtu.be/h_IbZM7zNNU", alternatives: ["shoulder_press", "dev_militaire_debout", "dev_militaire_assis", "pike_press"], conseil: "Trajectoire fluide sans cogner les haltères en haut." },
+      { id: "pike_press", nom: "Pike press", pattern: "Poussée verticale", muscles: ["Épaules", "Triceps"], equip: "Poids du corps", yt: "https://youtu.be/03RbzmNXzt0", alternatives: ["shoulder_press", "dev_militaire_debout", "dev_militaire_assis", "dev_militaire_halt_assis"], conseil: "Hanches hautes, tête passant vers l'avant des mains." },
+      { id: "rowing_vertical_barre", nom: "Rowing vertical à la barre", pattern: "Upright row", muscles: ["Épaules", "Dos"], equip: "Barre", yt: "https://youtu.be/3tKJH91t82c", alternatives: ["rowing_vertical_halteres"], conseil: "Prise suffisamment large pour le confort des épaules et poignets." },
+      { id: "rowing_vertical_halteres", nom: "Rowing vertical aux haltères", pattern: "Upright row", muscles: ["Épaules", "Dos"], equip: "Haltères", yt: "https://youtu.be/0RlVACWgV-k", alternatives: ["rowing_vertical_barre"], conseil: "Mouvement naturel et sans douleur articulaire." },
 
       // Squat deux jambes & Squat une jambe
-      { id: "hack_squat", nom: "Hack squat machine", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Machine", yt: "https://youtu.be/Lr9o0gnYgeI", conseil: "Talons bien ancrés, amplitude profonde et contrôlée." },
-      { id: "presse_cuisses", nom: "Presse à cuisses", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Machine", yt: "https://youtu.be/aYd9wPN6fmA", conseil: "Garde le bas du dos collé au dossier en fin de descente." },
-      { id: "back_squat", nom: "Back squat", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Barre", yt: "https://youtu.be/uE5A3_r-t7o", conseil: "Respiration gainée, descente 2-3s, remontée active." },
-      { id: "front_squat", nom: "Front squat", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Abdos"], equip: "Barre", yt: "https://youtu.be/JnVuK3-sqC0", conseil: "Buste droit, coudes hauts tout au long du mouvement." },
-      { id: "fentes_bulgares", nom: "Fentes bulgares", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Haltères", yt: "https://youtu.be/EQWv6bfd1y8", conseil: "Contrôle la descente et garde le genou avant aligné." },
-      { id: "pistol_squat", nom: "Pistol squat", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Poids du corps", yt: "https://youtu.be/6E_sGwbdTH4", conseil: "Équilibre et contrôle de la phase excentrique." },
-      { id: "fentes_laterales", nom: "Fentes latérales profondes", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Poids du corps", yt: "https://youtu.be/dVEio4GFAnY", conseil: "Hanches vers l'arrière, pied d'appui à plat." },
+      { id: "hack_squat", nom: "Hack squat machine", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Machine", yt: "https://youtu.be/Lr9o0gnYgeI", alternatives: ["presse_cuisses", "back_squat", "front_squat"], conseil: "Talons bien ancrés, amplitude profonde et contrôlée." },
+      { id: "presse_cuisses", nom: "Presse à cuisses", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Machine", yt: "https://youtu.be/aYd9wPN6fmA", alternatives: ["hack_squat", "back_squat", "front_squat"], conseil: "Garde le bas du dos collé au dossier en fin de descente." },
+      { id: "back_squat", nom: "Back squat", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Barre", yt: "https://youtu.be/uE5A3_r-t7o", alternatives: ["hack_squat", "presse_cuisses", "front_squat"], conseil: "Respiration gainée, descente 2-3s, remontée active." },
+      { id: "front_squat", nom: "Front squat", pattern: "Squat deux jambes", muscles: ["Quadriceps", "Fessiers", "Abdos"], equip: "Barre", yt: "https://youtu.be/JnVuK3-sqC0", alternatives: ["hack_squat", "presse_cuisses", "back_squat"], conseil: "Buste droit, coudes hauts tout au long du mouvement." },
+      { id: "fentes_bulgares", nom: "Fentes bulgares", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Haltères", yt: "https://youtu.be/EQWv6bfd1y8", alternatives: ["pistol_squat", "fentes_laterales"], conseil: "Contrôle la descente et garde le genou avant aligné." },
+      { id: "pistol_squat", nom: "Pistol squat", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Poids du corps", yt: "https://youtu.be/6E_sGwbdTH4", alternatives: ["fentes_bulgares", "fentes_laterales"], conseil: "Équilibre et contrôle de la phase excentrique." },
+      { id: "fentes_laterales", nom: "Fentes latérales profondes", pattern: "Squat une jambe", muscles: ["Quadriceps", "Fessiers", "Mollets"], equip: "Poids du corps", yt: "https://youtu.be/dVEio4GFAnY", alternatives: ["fentes_bulgares", "pistol_squat"], conseil: "Hanches vers l'arrière, pied d'appui à plat." },
 
       // Hip hinge & Extension de hanches
-      { id: "sdt_jambes_tendues", nom: "SDT jambes tendues", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Barre", yt: "https://youtu.be/0RlVACWgV-k", conseil: "Pousse les fesses vers l'arrière en gardant le dos gainé." },
-      { id: "sdt_roumain", nom: "SDT Roumain", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Barre", yt: "https://youtu.be/9TagwOWJIFc", conseil: "Légère flexion des genoux, étirement contrôlé des ischios." },
-      { id: "banc_lombaires", nom: "Banc à lombaires", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Machine", yt: "https://youtu.be/Rr7GRZRk22c", conseil: "Contrôle la descente et la remontée sans hyperextension." },
-      { id: "hip_thrust", nom: "Hip thrust", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Barre", yt: "https://youtu.be/_OTRbCGImKY", conseil: "Menton légèrement rentré, extension complète des hanches." },
-      { id: "machine_hip_thrust", nom: "Machine hip thrust", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Machine", yt: "https://youtu.be/rh96JQ3bqQo", conseil: "Marque la contraction en haut sans cambrer." },
-      { id: "glute_bridge", nom: "Glute bridge", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Poids du corps", yt: "https://youtu.be/zynFSr0-wL4", conseil: "Appui fort sur les talons, bassin bien engagé." },
+      { id: "sdt_jambes_tendues", nom: "SDT jambes tendues", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Barre", yt: "https://youtu.be/0RlVACWgV-k", alternatives: ["sdt_roumain", "banc_lombaires"], conseil: "Pousse les fesses vers l'arrière en gardant le dos gainé." },
+      { id: "sdt_roumain", nom: "SDT Roumain", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Barre", yt: "https://youtu.be/9TagwOWJIFc", alternatives: ["sdt_jambes_tendues", "banc_lombaires"], conseil: "Légère flexion des genoux, étirement contrôlé des ischios." },
+      { id: "banc_lombaires", nom: "Banc à lombaires", pattern: "Hip hinge", muscles: ["Ischios", "Fessiers", "Dos"], equip: "Machine", yt: "https://youtu.be/Rr7GRZRk22c", alternatives: ["sdt_jambes_tendues", "sdt_roumain"], conseil: "Contrôle la descente et la remontée sans hyperextension." },
+      { id: "hip_thrust", nom: "Hip thrust", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Barre", yt: "https://youtu.be/_OTRbCGImKY", alternatives: ["machine_hip_thrust", "glute_bridge"], conseil: "Menton légèrement rentré, extension complète des hanches." },
+      { id: "machine_hip_thrust", nom: "Machine hip thrust", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Machine", yt: "https://youtu.be/rh96JQ3bqQo", alternatives: ["hip_thrust", "glute_bridge"], conseil: "Marque la contraction en haut sans cambrer." },
+      { id: "glute_bridge", nom: "Glute bridge", pattern: "Extension de hanches", muscles: ["Fessiers", "Quadriceps"], equip: "Poids du corps", yt: "https://youtu.be/zynFSr0-wL4", alternatives: ["hip_thrust", "machine_hip_thrust"], conseil: "Appui fort sur les talons, bassin bien engagé." },
 
       // Abdos / Flexion de hanche / Flexion & extension du rachis / Obliques
-      { id: "crunch", nom: "Crunch", pattern: "Flexion du rachis", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/3tKJH91t82c", conseil: "Enroule le buste sans tirer sur la nuque." },
-      { id: "releve_jambes_pliees", nom: "Relevé de jambes pliées", pattern: "Flexion de hanche", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/3tKJH91t82c", conseil: "Contrôle la descente pour éviter de creuser le bas du dos." },
-      { id: "toes_to_bar", nom: "Toes to bar", pattern: "Flexion du rachis", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/wM7fA0m1orA", conseil: "Évite le balancier excessif, contrôle la redescente." },
-      { id: "side_bend", nom: "Side bend", pattern: "Obliques", muscles: ["Obliques", "Abdos"], equip: "Haltères", yt: "https://youtu.be/ktt0elj47bw", conseil: "Inclinaison latérale contrôlée, sans rotation du buste." },
-      { id: "woodchopper", nom: "Woodchopper", pattern: "Obliques", muscles: ["Obliques", "Abdos"], equip: "Poulie", yt: "https://youtu.be/MEugaj42YT0", conseil: "Rotation maîtrisée du tronc avec bras gainés." },
-      { id: "jefferson_curl", nom: "Jefferson curl", pattern: "Extension du rachis", muscles: ["Dos", "Ischios"], equip: "Barre", yt: "https://youtu.be/y10YkAxSwlM", conseil: "Mouvement lent, progressif et très contrôlé (charge légère)." },
+      { id: "crunch", nom: "Crunch", pattern: "Flexion du rachis", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/3tKJH91t82c", alternatives: ["toes_to_bar", "releve_jambes_pliees"], conseil: "Enroule le buste sans tirer sur la nuque." },
+      { id: "releve_jambes_pliees", nom: "Relevé de jambes pliées", pattern: "Flexion de hanche", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/3tKJH91t82c", alternatives: ["crunch", "toes_to_bar"], conseil: "Contrôle la descente pour éviter de creuser le bas du dos." },
+      { id: "toes_to_bar", nom: "Toes to bar", pattern: "Flexion du rachis", muscles: ["Abdos", "Obliques"], equip: "Poids du corps", yt: "https://youtu.be/wM7fA0m1orA", alternatives: ["crunch", "releve_jambes_pliees"], conseil: "Évite le balancier excessif, contrôle la redescente." },
+      { id: "side_bend", nom: "Side bend", pattern: "Obliques", muscles: ["Obliques", "Abdos"], equip: "Haltères", yt: "https://youtu.be/ktt0elj47bw", alternatives: ["woodchopper"], conseil: "Inclinaison latérale contrôlée, sans rotation du buste." },
+      { id: "woodchopper", nom: "Woodchopper", pattern: "Obliques", muscles: ["Obliques", "Abdos"], equip: "Poulie", yt: "https://youtu.be/MEugaj42YT0", alternatives: ["side_bend"], conseil: "Rotation maîtrisée du tronc avec bras gainés." },
+      { id: "jefferson_curl", nom: "Jefferson curl", pattern: "Extension du rachis", muscles: ["Dos", "Ischios"], equip: "Barre", yt: "https://youtu.be/y10YkAxSwlM", alternatives: ["banc_lombaires"], conseil: "Mouvement lent, progressif et très contrôlé (charge légère)." },
 
       // Isolation bras, épaules, jambes, mollets
-      { id: "bayesian_curl", nom: "Bayesian curl", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Poulie", yt: "https://youtu.be/ZutSAr1Fc5E", conseil: "Léger étirement en arrière, coude stable." },
-      { id: "curl_incline", nom: "Curl incliné", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Haltères", yt: "https://youtu.be/l1n7JNFtKLA", conseil: "Bras pendant vers le sol, supination contrôlée." },
-      { id: "curl_halteres", nom: "Curl haltères", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Haltères", yt: "https://youtu.be/43Tvg2yldyU", conseil: "Évite de balancer le buste en fin de série." },
-      { id: "overhead_triceps_poulie", nom: "Overhead triceps poulie", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Poulie", yt: "https://youtu.be/Mf1Q0w9BMws", conseil: "Coudes fixes près de la tête, extension complète." },
-      { id: "katana_extension", nom: "Katana extension", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Poulie", yt: "https://youtu.be/pYkYTn8x-jU", conseil: "Câble bas ou haut selon réglage, grand étirement du triceps." },
-      { id: "overhead_triceps_halt", nom: "Overhead triceps haltères", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Haltères", yt: "https://youtu.be/7HypKR8D4pA", conseil: "Descente contrôlée derrière la tête." },
-      { id: "lu_raises", nom: "Lu raises", pattern: "Isolation épaules", muscles: ["Épaules"], equip: "Haltères", yt: "https://youtu.be/ixRtyQsnFeo", conseil: "Charge légère, montée contrôlée jusqu'en position haute." },
-      { id: "y_raises", nom: "Y raises", pattern: "Isolation épaules", muscles: ["Épaules", "Dos"], equip: "Poulie", yt: "https://youtu.be/9UA8zZCbygI", conseil: "Forme en Y en fin de mouvement, contrôle total." },
-      { id: "elevations_laterales", nom: "Elevations latérales", pattern: "Isolation épaules", muscles: ["Épaules"], equip: "Haltères", yt: "https://youtu.be/rZ5_BCoRHgQ", conseil: "Éloigne les mains vers l'extérieur plutôt que vers le haut." },
-      { id: "band_assisted_reverse_nordic", nom: "Band assisted reverse nordic", pattern: "Isolation quadri", muscles: ["Quadriceps"], equip: "Élastique", yt: "https://youtu.be/0RlVACWgV-k", conseil: "Garde hanches et cuisses alignées pendant l'inclinaison arrière." },
-      { id: "leg_extension", nom: "Leg extension", pattern: "Isolation quadri", muscles: ["Quadriceps"], equip: "Machine", yt: "https://youtu.be/0mfytOhzOjc", conseil: "Règle bien l'axe du genou avec celui de la machine." },
-      { id: "leg_curl_assis", nom: "Leg curl assis", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Machine", yt: "https://youtu.be/ZutSAr1Fc5E", conseil: "Buste calé, ischios étirés au départ." },
-      { id: "leg_curl_allonge", nom: "Leg curl allongé", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Machine", yt: "https://youtu.be/y10YkAxSwlM", conseil: "Bassin plaqué au banc, contrôle la descente." },
-      { id: "nordic_hamstring", nom: "Nordic hamstring", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Poids du corps", yt: "https://youtu.be/ktt0elj47bw", conseil: "Freine la descente le plus longtemps possible avec les ischios." },
-      { id: "elevations_mollets_debout", nom: "Elevations mollets debout", pattern: "Isolation mollets", muscles: ["Mollets"], equip: "Machine", yt: "https://youtu.be/Lr9o0gnYgeI", conseil: "Marque une courte pause en bas (étirement) et en haut." },
-      { id: "mollets_presse", nom: "Mollets presse à cuisse", pattern: "Isolation mollets", muscles: ["Mollets"], equip: "Machine", yt: "https://youtu.be/9UA8zZCbygI", conseil: "Genoux légèrement déverrouillés, amplitude complète." }
+      { id: "bayesian_curl", nom: "Bayesian curl", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Poulie", yt: "https://youtu.be/ZutSAr1Fc5E", alternatives: ["curl_incline", "curl_halteres"], conseil: "Léger étirement en arrière, coude stable." },
+      { id: "curl_incline", nom: "Curl incliné", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Haltères", yt: "https://youtu.be/l1n7JNFtKLA", alternatives: ["bayesian_curl", "curl_halteres"], conseil: "Bras pendant vers le sol, supination contrôlée." },
+      { id: "curl_halteres", nom: "Curl haltères", pattern: "Isolation biceps", muscles: ["Biceps"], equip: "Haltères", yt: "https://youtu.be/43Tvg2yldyU", alternatives: ["bayesian_curl", "curl_incline"], conseil: "Évite de balancer le buste en fin de série." },
+      { id: "overhead_triceps_poulie", nom: "Overhead triceps poulie", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Poulie", yt: "https://youtu.be/Mf1Q0w9BMws", alternatives: ["katana_extension", "overhead_triceps_halt"], conseil: "Coudes fixes près de la tête, extension complète." },
+      { id: "katana_extension", nom: "Katana extension", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Poulie", yt: "https://youtu.be/pYkYTn8x-jU", alternatives: ["overhead_triceps_poulie", "overhead_triceps_halt"], conseil: "Câble bas ou haut selon réglage, grand étirement du triceps." },
+      { id: "overhead_triceps_halt", nom: "Overhead triceps haltères", pattern: "Isolation triceps", muscles: ["Triceps"], equip: "Haltères", yt: "https://youtu.be/7HypKR8D4pA", alternatives: ["overhead_triceps_poulie", "katana_extension"], conseil: "Descente contrôlée derrière la tête." },
+      { id: "lu_raises", nom: "Lu raises", pattern: "Isolation épaules", muscles: ["Épaules"], equip: "Haltères", yt: "https://youtu.be/ixRtyQsnFeo", alternatives: ["y_raises", "elevations_laterales"], conseil: "Charge légère, montée contrôlée jusqu'en position haute." },
+      { id: "y_raises", nom: "Y raises", pattern: "Isolation épaules", muscles: ["Épaules", "Dos"], equip: "Poulie", yt: "https://youtu.be/9UA8zZCbygI", alternatives: ["lu_raises", "elevations_laterales"], conseil: "Forme en Y en fin de mouvement, contrôle total." },
+      { id: "elevations_laterales", nom: "Elevations latérales", pattern: "Isolation épaules", muscles: ["Épaules"], equip: "Haltères", yt: "https://youtu.be/rZ5_BCoRHgQ", alternatives: ["lu_raises", "y_raises"], conseil: "Éloigne les mains vers l'extérieur plutôt que vers le haut." },
+      { id: "band_assisted_reverse_nordic", nom: "Band assisted reverse nordic", pattern: "Isolation quadri", muscles: ["Quadriceps"], equip: "Élastique", yt: "https://youtu.be/0RlVACWgV-k", alternatives: ["leg_extension"], conseil: "Garde hanches et cuisses alignées pendant l'inclinaison arrière." },
+      { id: "leg_extension", nom: "Leg extension", pattern: "Isolation quadri", muscles: ["Quadriceps"], equip: "Machine", yt: "https://youtu.be/0mfytOhzOjc", alternatives: ["band_assisted_reverse_nordic"], conseil: "Règle bien l'axe du genou avec celui de la machine." },
+      { id: "leg_curl_assis", nom: "Leg curl assis", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Machine", yt: "https://youtu.be/ZutSAr1Fc5E", alternatives: ["leg_curl_allonge", "nordic_hamstring"], conseil: "Buste calé, ischios étirés au départ." },
+      { id: "leg_curl_allonge", nom: "Leg curl allongé", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Machine", yt: "https://youtu.be/y10YkAxSwlM", alternatives: ["leg_curl_assis", "nordic_hamstring"], conseil: "Bassin plaqué au banc, contrôle la descente." },
+      { id: "nordic_hamstring", nom: "Nordic hamstring", pattern: "Isolation ischios", muscles: ["Ischios"], equip: "Poids du corps", yt: "https://youtu.be/ktt0elj47bw", alternatives: ["leg_curl_assis", "leg_curl_allonge"], conseil: "Freine la descente le plus longtemps possible avec les ischios." },
+      { id: "elevations_mollets_debout", nom: "Elevations mollets debout", pattern: "Isolation mollets", muscles: ["Mollets"], equip: "Machine", yt: "https://youtu.be/Lr9o0gnYgeI", alternatives: ["mollets_presse"], conseil: "Marque une courte pause en bas (étirement) et en haut." },
+      { id: "mollets_presse", nom: "Mollets presse à cuisse", pattern: "Isolation mollets", muscles: ["Mollets"], equip: "Machine", yt: "https://youtu.be/9UA8zZCbygI", alternatives: ["elevations_mollets_debout"], conseil: "Genoux légèrement déverrouillés, amplitude complète." }
     ];
 
     const DEFAULT_PROGRAMS = {
@@ -847,15 +926,15 @@
     // 2. ÉTAT & PERSISTANCE LOCALSTORAGE
     // =========================================================================
     const STORAGE_KEYS = {
-      EXERCISES: "programme_alex_exercises_v1",
-      PROGRAMS: "programme_alex_programs_v1",
+      EXERCISES: "programme_alex_exercises_v2",
+      PROGRAMS: "programme_alex_programs_v2",
       HISTORY: "programme_alex_history_v1",
       STATE: "programme_alex_state_v1"
     };
 
     function loadPrograms() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.PROGRAMS);
+        const raw = localStorage.getItem(STORAGE_KEYS.PROGRAMS) || localStorage.getItem("programme_alex_programs_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) return parsed;
@@ -866,10 +945,18 @@
 
     function loadExercises() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.EXERCISES);
+        const raw = localStorage.getItem(STORAGE_KEYS.EXERCISES) || localStorage.getItem("programme_alex_exercises_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map(ex => {
+              if (!Array.isArray(ex.alternatives)) {
+                const def = DEFAULT_EXERCISES.find(d => d.id === ex.id);
+                ex.alternatives = def && Array.isArray(def.alternatives) ? [...def.alternatives] : [];
+              }
+              return ex;
+            });
+          }
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
@@ -897,7 +984,7 @@
         activeIndex: 0,
         videoLoadedId: null,
         sessionItems: null,
-        logsByExoId: {} // { [exoId]: [ { weight, reps, note }, ... ] }
+        logsByExoId: {}
       };
     }
 
@@ -922,7 +1009,7 @@
     }
 
     function getExo(id) {
-      return exercises.find(e => e.id === id) || exercises[0];
+      return exercises.find(e => e.id === id) || exercises[0] || { id: "", nom: "Exercice supprimé", muscles: [], equip: "", yt: "", alternatives: [] };
     }
 
     function extractYouTubeId(url) {
@@ -979,7 +1066,7 @@
     }
 
     // =========================================================================
-    // 3. CHRONOMÈTRE DE REPOS (ÉPURÉ : START/PAUSE + RESET UNIQUEMENT)
+    // 3. CHRONOMÈTRE DE REPOS
     // =========================================================================
     let timerInterval = null;
     let timerRemaining = 90;
@@ -1140,10 +1227,10 @@
             return `
               <div class="exo-mini-item ${isF ? "is-focus" : ""}">
                 <div>
-                  <div style="font-weight:700;">${idx + 1}. ${exo.nom}</div>
-                  <div class="muted" style="font-size:0.75rem;">${it.series} séries · ${it.reps} reps · RPE ${it.rpe} · ${(exo.muscles || []).join(", ")}</div>
+                  <div style="font-weight:700;">${idx + 1}. ${escapeHtml(exo.nom)}</div>
+                  <div class="muted" style="font-size:0.75rem;">${escapeHtml(it.series)} séries · ${escapeHtml(it.reps)} reps · RPE ${escapeHtml(it.rpe)} · ${(exo.muscles || []).join(", ")}</div>
                 </div>
-                ${isF ? `<span class="tag tag-focus">🎯 Focus</span>` : `<span class="tag">${exo.equip || "Exo"}</span>`}
+                ${isF ? `<span class="tag tag-focus">🎯 Focus</span>` : `<span class="tag">${escapeHtml(exo.equip || "Exo")}</span>`}
               </div>`;
           }).join("");
 
@@ -1225,7 +1312,7 @@
       showToast(`${state.sessionName} démarrée`);
     }
 
-    // --- ÉCRAN 2 : MODE SÉANCE (1 EXERCICE = 1 ÉCRAN VERTICAL) ---
+    // --- ÉCRAN 2 : MODE SÉANCE ---
     function renderWorkout(main, sticky) {
       if (!state.sessionItems || state.sessionItems.length === 0) {
         state.sessionItems = getSelectedPlanItems().map(it => ({ ...it }));
@@ -1292,8 +1379,8 @@
         <div class="card ${isFocus ? "focus-highlight" : ""}">
           <div class="exo-header">
             <div>
-              <div class="exo-title">${exo.nom}</div>
-              <div class="muted" style="font-size:0.78rem; margin-top:2px;">${exo.pattern || ""} · ${(exo.muscles || []).join(", ")}</div>
+              <div class="exo-title">${escapeHtml(exo.nom)}</div>
+              <div class="muted" style="font-size:0.78rem; margin-top:2px;">${escapeHtml(exo.pattern || "")} · ${(exo.muscles || []).join(", ")}</div>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="openReplaceModal()">⇄ Changer</button>
           </div>
@@ -1303,22 +1390,22 @@
           <div class="video-box">
             ${videoInner}
             <div class="video-footer">
-              <span class="muted">${exo.equip || "Matériel libre"}</span>
-              ${exo.yt ? `<a href="${exo.yt}" target="_blank" rel="noopener">Ouvrir YouTube ↗</a>` : `<span class="muted">Pas de lien</span>`}
+              <span class="muted">${escapeHtml(exo.equip || "Matériel libre")}</span>
+              ${exo.yt ? `<a href="${escapeAttr(exo.yt)}" target="_blank" rel="noopener">Ouvrir YouTube ↗</a>` : `<span class="muted">Pas de lien</span>`}
             </div>
           </div>
 
           <div class="metrics-strip">
             <div class="metric-box">
-              <div class="metric-val">${item.series}</div>
+              <div class="metric-val">${escapeHtml(item.series)}</div>
               <div class="metric-lbl">Séries</div>
             </div>
             <div class="metric-box">
-              <div class="metric-val">${item.reps}</div>
+              <div class="metric-val">${escapeHtml(item.reps)}</div>
               <div class="metric-lbl">Reps</div>
             </div>
             <div class="metric-box">
-              <div class="metric-val">RPE ${item.rpe || "-"}</div>
+              <div class="metric-val">RPE ${escapeHtml(item.rpe || "-")}</div>
               <div class="metric-lbl">Intensité</div>
             </div>
             <div class="metric-box">
@@ -1338,13 +1425,13 @@
             </div>
           </div>
 
-          ${exo.conseil ? `<div class="tip-box">💡 ${exo.conseil}</div>` : ""}
+          ${exo.conseil ? `<div class="tip-box">💡 ${escapeHtml(exo.conseil)}</div>` : ""}
         </div>
 
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <h2 style="margin:0;">Suivi par série (${sets.length})</h2>
-            <span class="muted" style="font-size:0.75rem;">Cible : ${item.series} séries</span>
+            <span class="muted" style="font-size:0.75rem;">Cible : ${escapeHtml(item.series)} séries</span>
           </div>
 
           <div class="series-header-row">
@@ -1381,7 +1468,10 @@
     }
 
     function escapeAttr(str) {
-      return String(str || "").replace(/"/g, "&quot;");
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function loadVideo(exoId) {
@@ -1468,29 +1558,28 @@
       render();
     }
 
-    // --- MODALE REMPLACEMENT RAPIDE ---
+    // --- MODALE REMPLACEMENT RAPIDE (UTILISE UNIQUEMENT LES ALTERNATIVES DÉFINIES) ---
     function openReplaceModal() {
       const item = state.sessionItems[state.activeIndex];
       const currentExo = getExo(item.exoId);
       document.getElementById("replaceSubtitle").textContent =
         `Actuel : ${currentExo.nom} (${currentExo.pattern || (currentExo.muscles || []).join(", ")})`;
 
-      const alts = exercises.filter(e => {
-        if (e.id === currentExo.id) return false;
-        if (currentExo.pattern && e.pattern === currentExo.pattern) return true;
-        const m0 = (currentExo.muscles || [])[0];
-        return m0 && (e.muscles || []).includes(m0);
-      });
+      const allowedIds = Array.isArray(currentExo.alternatives) ? currentExo.alternatives : [];
+      const alts = allowedIds
+        .filter(id => id !== currentExo.id)
+        .map(id => exercises.find(e => e.id === id))
+        .filter(Boolean);
 
       const listEl = document.getElementById("replaceList");
       if (alts.length === 0) {
-        listEl.innerHTML = `<div class="muted">Aucun équivalent trouvé dans la banque.</div>`;
+        listEl.innerHTML = `<div class="muted">Aucune alternative définie pour cet exercice. Tu peux en cocher dans l'onglet <strong>Banque → Exercices → Modifier</strong>.</div>`;
       } else {
         listEl.innerHTML = alts.map(alt => `
           <div class="alt-card" onclick="applyReplacement('${alt.id}')">
             <div>
-              <div style="font-weight:700; font-size:0.9rem;">${alt.nom}</div>
-              <div class="muted" style="font-size:0.75rem;">${alt.equip || ""} · ${(alt.muscles || []).join(", ")}</div>
+              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(alt.nom)}</div>
+              <div class="muted" style="font-size:0.75rem;">${escapeHtml(alt.equip || "")} · ${(alt.muscles || []).join(", ")}</div>
             </div>
             <span class="tag">Choisir</span>
           </div>
@@ -1553,10 +1642,10 @@
                       return d ? `S${i + 1}: ${d}` : "";
                     })
                     .filter(Boolean);
-                  return `• <strong>${it.exoNom}</strong>${filled.length ? ` — ${filled.join(" | ")}` : ""}`;
+                  return `• <strong>${escapeHtml(it.exoNom)}</strong>${filled.length ? ` — ${filled.join(" | ")}` : ""}`;
                 }
                 const detail = [it.weight ? `${it.weight}kg` : "", it.reps, it.note].filter(Boolean).join(" · ");
-                return `• <strong>${it.exoNom}</strong>${detail ? ` (${detail})` : ""}`;
+                return `• <strong>${escapeHtml(it.exoNom)}</strong>${detail ? ` (${detail})` : ""}`;
               }).join("<br>")}
             </div>
           </div>
@@ -1591,8 +1680,18 @@
       `;
     }
 
-    // --- ÉCRAN 4 : BANQUE (EXERCICES + PROGRAMMES + SÉANCES + EXPORT/IMPORT) ---
+    // =========================================================================
+    // 5. ÉCRAN 4 : GESTIONNAIRE VISUEL DE BASE DE DONNÉES (BANQUE)
+    // =========================================================================
+    let bankSubTab = "exercises"; // "exercises" | "sessions" | "programs" | "backup"
     let bankTargetProgId = null;
+    let bankExoSearch = "";
+    let editingSessionDraft = null; // { progId, originalName, name, items: [...] }
+
+    function setBankSubTab(sub) {
+      bankSubTab = sub;
+      render();
+    }
 
     function renderBank(main) {
       const progKeys = Object.keys(programs);
@@ -1600,53 +1699,467 @@
         bankTargetProgId = progKeys[0];
       }
 
+      const subNavHtml = `
+        <div class="bank-subtabs">
+          <button class="bank-subtab-btn ${bankSubTab === "exercises" ? "active" : ""}" onclick="setBankSubTab('exercises')">Exercices (${exercises.length})</button>
+          <button class="bank-subtab-btn ${bankSubTab === "sessions" ? "active" : ""}" onclick="setBankSubTab('sessions')">Séances</button>
+          <button class="bank-subtab-btn ${bankSubTab === "programs" ? "active" : ""}" onclick="setBankSubTab('programs')">Programmes (${progKeys.length})</button>
+          <button class="bank-subtab-btn ${bankSubTab === "backup" ? "active" : ""}" onclick="setBankSubTab('backup')">JSON</button>
+        </div>
+      `;
+
+      if (bankSubTab === "exercises") {
+        renderBankExercises(main, subNavHtml);
+      } else if (bankSubTab === "sessions") {
+        renderBankSessions(main, subNavHtml);
+      } else if (bankSubTab === "programs") {
+        renderBankPrograms(main, subNavHtml, progKeys);
+      } else {
+        renderBankBackup(main, subNavHtml);
+      }
+    }
+
+    // --- SOUS-ONGLET A : EXERCICES (AJOUTER, MODIFIER VIDÉO/ALTERNATIVES, SUPPRIMER) ---
+    function renderBankExercises(main, subNavHtml) {
+      const q = bankExoSearch.trim().toLowerCase();
+      const filtered = q
+        ? exercises.filter(e =>
+            e.nom.toLowerCase().includes(q) ||
+            (e.pattern || "").toLowerCase().includes(q) ||
+            (e.muscles || []).some(m => m.toLowerCase().includes(q))
+          )
+        : exercises;
+
+      const rowsHtml = filtered.length === 0
+        ? `<div class="muted" style="padding:8px 0;">Aucun exercice trouvé.</div>`
+        : filtered.map(e => {
+            const altCount = Array.isArray(e.alternatives) ? e.alternatives.length : 0;
+            const hasYt = Boolean(e.yt && e.yt.trim());
+            return `
+              <div class="exo-mini-item">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(e.nom)}</div>
+                  <div class="muted" style="font-size:0.72rem; margin-top:2px;">
+                    ${escapeHtml(e.pattern || "Général")} · ${(e.muscles || []).join(", ")}
+                  </div>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                    <span class="tag" style="font-size:0.65rem;">${hasYt ? "🎬 Vidéo OK" : "⚠️ Sans vidéo"}</span>
+                    <span class="tag" style="font-size:0.65rem;">⇄ ${altCount} alt.</span>
+                  </div>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <button class="btn btn-secondary btn-xs" onclick="openEditExoModal('${e.id}')">✎ Modifier</button>
+                  <button class="btn btn-danger-soft btn-xs" onclick="deleteExercise('${e.id}')">Suppr.</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      main.innerHTML = `
+        ${subNavHtml}
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h2 style="margin:0;">Base des exercices (${exercises.length})</h2>
+            <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openEditExoModal(null)">+ Nouvel exercice</button>
+          </div>
+          <input type="text" placeholder="🔍 Filtrer par nom, muscle ou catégorie..." value="${escapeAttr(bankExoSearch)}" oninput="bankExoSearch=this.value; render();" />
+          <div style="display:flex; flex-direction:column; gap:7px; margin-top:10px;">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function openEditExoModal(exoId) {
+      const isNew = !exoId;
+      const exo = isNew
+        ? { id: "exo_" + Date.now(), nom: "", pattern: "", muscles: [], equip: "Machine", yt: "", alternatives: [], conseil: "" }
+        : getExo(exoId);
+
+      const selectedAlts = new Set(Array.isArray(exo.alternatives) ? exo.alternatives : []);
+      const otherExos = exercises.filter(e => e.id !== exo.id);
+
+      const altCheckboxesHtml = otherExos.map(other => `
+        <label class="exo-picker-row">
+          <input type="checkbox" class="edit-exo-alt-cb" value="${other.id}" ${selectedAlts.has(other.id) ? "checked" : ""} />
+          <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(other.nom)}</span>
+          <span class="muted" style="font-size:0.68rem;">${escapeHtml(other.pattern || (other.muscles || [])[0] || "")}</span>
+        </label>
+      `).join("");
+
+      const content = document.getElementById("editExoModalContent");
+      content.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:1rem;">${isNew ? "Nouvel exercice" : "Modifier l'exercice"}</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeEditExoModal()">✕</button>
+        </div>
+
+        <div>
+          <label for="edExoNom">Nom de l'exercice *</label>
+          <input id="edExoNom" type="text" value="${escapeAttr(exo.nom)}" placeholder="ex: Développé couché" />
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="edExoPattern">Catégorie / Pattern</label>
+            <input id="edExoPattern" type="text" value="${escapeAttr(exo.pattern || "")}" placeholder="ex: Poussée horizontale" />
+          </div>
+          <div>
+            <label for="edExoEquip">Équipement</label>
+            <input id="edExoEquip" type="text" value="${escapeAttr(exo.equip || "")}" placeholder="ex: Barre, Machine..." />
+          </div>
+        </div>
+
+        <div>
+          <label for="edExoMuscles">Muscles ciblés (séparés par virgule)</label>
+          <input id="edExoMuscles" type="text" value="${escapeAttr((exo.muscles || []).join(", "))}" placeholder="ex: Pectoraux, Triceps, Épaules" />
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="edExoYt" style="margin-bottom:5px;">Lien vidéo YouTube</label>
+            <a id="edExoYtTestLink" href="${escapeAttr(exo.yt || "https://www.youtube.com")}" target="_blank" rel="noopener" style="font-size:0.74rem; color:#f87171; font-weight:700; text-decoration:none;">Tester sur YouTube ↗</a>
+          </div>
+          <input id="edExoYt" type="text" value="${escapeAttr(exo.yt || "")}" placeholder="https://youtu.be/..." oninput="document.getElementById('edExoYtTestLink').href=this.value || 'https://www.youtube.com'" />
+        </div>
+
+        <div>
+          <label for="edExoConseil">Conseil d'exécution (optionnel)</label>
+          <input id="edExoConseil" type="text" value="${escapeAttr(exo.conseil || "")}" placeholder="ex: Descente contrôlée 2-3s..." />
+        </div>
+
+        <div>
+          <label>Exercices alternatifs autorisés (bouton « ⇄ Changer »)</label>
+          <input type="text" placeholder="🔍 Filtrer les alternatives..." style="margin-bottom:6px; padding:7px 9px; font-size:0.82rem;" oninput="filterAltPicker(this.value)" />
+          <div class="exo-picker-box" id="editExoAltList">
+            ${altCheckboxesHtml}
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:4px;">
+          <button class="btn btn-secondary" onclick="closeEditExoModal()">Annuler</button>
+          <button class="btn btn-primary" onclick="saveEditedExercise('${isNew ? "" : exo.id}')">✓ Enregistrer</button>
+        </div>
+      `;
+
+      document.getElementById("editExoModal").classList.add("open");
+    }
+
+    function filterAltPicker(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll("#editExoAltList .exo-picker-row").forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = (!q || text.includes(q)) ? "flex" : "none";
+      });
+    }
+
+    function closeEditExoModal() {
+      document.getElementById("editExoModal").classList.remove("open");
+    }
+
+    function saveEditedExercise(existingId) {
+      const nom = document.getElementById("edExoNom").value.trim();
+      if (!nom) return showToast("Entre un nom d'exercice");
+
+      const pattern = document.getElementById("edExoPattern").value.trim() || "Général";
+      const equip = document.getElementById("edExoEquip").value.trim() || "Libre";
+      const musclesRaw = document.getElementById("edExoMuscles").value.trim();
+      const muscles = musclesRaw ? musclesRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+      const yt = document.getElementById("edExoYt").value.trim();
+      const conseil = document.getElementById("edExoConseil").value.trim();
+      const alternatives = Array.from(document.querySelectorAll(".edit-exo-alt-cb:checked")).map(cb => cb.value);
+
+      if (existingId) {
+        const idx = exercises.findIndex(e => e.id === existingId);
+        if (idx !== -1) {
+          exercises[idx] = { ...exercises[idx], nom, pattern, equip, muscles, yt, conseil, alternatives };
+        }
+        showToast("Exercice mis à jour");
+      } else {
+        exercises.unshift({
+          id: "exo_" + Date.now(),
+          nom,
+          pattern,
+          equip,
+          muscles,
+          yt,
+          conseil,
+          alternatives
+        });
+        showToast("Exercice créé");
+      }
+
+      saveAll();
+      closeEditExoModal();
+      render();
+    }
+
+    function deleteExercise(id) {
+      const exo = getExo(id);
+      if (!confirm(`Supprimer l'exercice « ${exo.nom} » de la base ?`)) return;
+      exercises = exercises.filter(e => e.id !== id);
+      // Nettoyer les références dans les alternatives et les séances
+      exercises.forEach(e => {
+        if (Array.isArray(e.alternatives)) {
+          e.alternatives = e.alternatives.filter(aid => aid !== id);
+        }
+      });
+      Object.values(programs).forEach(prog => {
+        Object.keys(prog.sessions || {}).forEach(sName => {
+          prog.sessions[sName] = prog.sessions[sName].filter(it => it.exoId !== id);
+        });
+      });
+      saveAll();
+      render();
+      showToast("Exercice supprimé");
+    }
+
+    // --- SOUS-ONGLET B : SÉANCES (AJOUTER, MODIFIER ORDRE/EXERCICES/PARAMÈTRES, SUPPRIMER) ---
+    function renderBankSessions(main, subNavHtml) {
+      const targetProg = programs[bankTargetProgId];
+      const sessionsEntries = Object.entries(targetProg.sessions || {});
+
+      const sessionRowsHtml = sessionsEntries.length === 0
+        ? `<div class="muted" style="font-size:0.84rem; padding:6px 0;">Aucune séance dans ce programme.</div>`
+        : sessionsEntries.map(([sName, items]) => `
+          <div class="exo-mini-item">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700;">${escapeHtml(sName)}</div>
+              <div class="muted" style="font-size:0.73rem; margin-top:2px;">
+                ${items.length} exo(s) : ${items.map(it => getExo(it.exoId).nom).join(", ") || "Vide"}
+              </div>
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button class="btn btn-secondary btn-xs" onclick="openEditSessionModal('${bankTargetProgId}', '${escapeAttr(sName)}')">✎ Modifier</button>
+              <button class="btn btn-danger-soft btn-xs" onclick="deleteSessionFromBank('${bankTargetProgId}', '${escapeAttr(sName)}')">Suppr.</button>
+            </div>
+          </div>
+        `).join("");
+
+      main.innerHTML = `
+        ${subNavHtml}
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">Séances du programme</h2>
+            <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openEditSessionModal('${bankTargetProgId}', null)">+ Nouvelle séance</button>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label for="bankTargetProgSel">Programme sélectionné</label>
+            <select id="bankTargetProgSel" onchange="bankTargetProgId=this.value; render();">
+              ${Object.entries(programs).map(([k, p]) => `<option value="${k}" ${bankTargetProgId === k ? "selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            ${sessionRowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function openEditSessionModal(progId, sessionName) {
+      const prog = programs[progId];
+      if (!prog) return;
+      const isNew = !sessionName;
+      const existingItems = isNew ? [] : (prog.sessions[sessionName] || []);
+
+      editingSessionDraft = {
+        progId,
+        originalName: isNew ? null : sessionName,
+        name: isNew ? "" : sessionName,
+        items: existingItems.map(it => ({
+          exoId: it.exoId,
+          series: it.series || "3-5",
+          defaultSets: it.defaultSets || 3,
+          reps: it.reps || "8-12",
+          rest: it.rest || 90,
+          rpe: it.rpe || "8-9"
+        }))
+      };
+
+      renderEditSessionModal();
+      document.getElementById("editSessionModal").classList.add("open");
+    }
+
+    function closeEditSessionModal() {
+      document.getElementById("editSessionModal").classList.remove("open");
+      editingSessionDraft = null;
+    }
+
+    function renderEditSessionModal() {
+      if (!editingSessionDraft) return;
+      const d = editingSessionDraft;
+      const isNew = d.originalName === null;
+
+      const itemsHtml = d.items.length === 0
+        ? `<div class="muted" style="font-size:0.82rem; padding:8px; background:var(--surface-2); border-radius:10px;">Aucun exercice dans cette séance. Ajoute des exercices ci-dessous.</div>`
+        : d.items.map((it, idx) => {
+            const exo = getExo(it.exoId);
+            return `
+              <div class="session-edit-item">
+                <div class="session-edit-item-head">
+                  <div style="font-weight:700; font-size:0.86rem;">${idx + 1}. ${escapeHtml(exo.nom)}</div>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-secondary btn-xs" ${idx === 0 ? "disabled style='opacity:0.4;'" : ""} onclick="moveDraftSessionItem(${idx}, -1)">↑</button>
+                    <button type="button" class="btn btn-secondary btn-xs" ${idx === d.items.length - 1 ? "disabled style='opacity:0.4;'" : ""} onclick="moveDraftSessionItem(${idx}, 1)">↓</button>
+                    <button type="button" class="btn btn-danger-soft btn-xs" onclick="removeDraftSessionItem(${idx})">✕</button>
+                  </div>
+                </div>
+                <div class="session-edit-params">
+                  <div>
+                    <label>Séries</label>
+                    <input type="text" value="${escapeAttr(it.series)}" oninput="editingSessionDraft.items[${idx}].series=this.value" />
+                  </div>
+                  <div>
+                    <label>Reps</label>
+                    <input type="text" value="${escapeAttr(it.reps)}" oninput="editingSessionDraft.items[${idx}].reps=this.value" />
+                  </div>
+                  <div>
+                    <label>RPE</label>
+                    <input type="text" value="${escapeAttr(it.rpe)}" oninput="editingSessionDraft.items[${idx}].rpe=this.value" />
+                  </div>
+                  <div>
+                    <label>Repos (s)</label>
+                    <input type="number" step="15" value="${it.rest}" oninput="editingSessionDraft.items[${idx}].rest=parseInt(this.value,10)||90" />
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      const exoOptionsHtml = exercises.map(e => `<option value="${e.id}">${escapeHtml(e.nom)} (${(e.muscles || [])[0] || ""})</option>`).join("");
+
+      const content = document.getElementById("editSessionModalContent");
+      content.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:1rem;">${isNew ? "Nouvelle séance" : "Modifier la séance"}</h3>
+          <button class="btn btn-secondary btn-sm" onclick="closeEditSessionModal()">✕</button>
+        </div>
+
+        <div>
+          <label for="edSessName">Nom de la séance *</label>
+          <input id="edSessName" type="text" value="${escapeAttr(d.name)}" placeholder="ex: Séance A — Haut du corps" oninput="editingSessionDraft.name=this.value" />
+        </div>
+
+        <div>
+          <label>Exercices de la séance (${d.items.length})</label>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            ${itemsHtml}
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:10px;">
+          <label for="edSessAddExoSel">Ajouter un exercice à la séance</label>
+          <div style="display:flex; gap:6px;">
+            <select id="edSessAddExoSel" style="flex:1;">${exoOptionsHtml}</select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addDraftSessionItem()">+ Ajouter</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:4px;">
+          <button class="btn btn-secondary" onclick="closeEditSessionModal()">Annuler</button>
+          <button class="btn btn-primary" onclick="saveEditedSession()">✓ Enregistrer</button>
+        </div>
+      `;
+    }
+
+    function addDraftSessionItem() {
+      if (!editingSessionDraft) return;
+      const sel = document.getElementById("edSessAddExoSel");
+      if (!sel || !sel.value) return;
+      editingSessionDraft.items.push({
+        exoId: sel.value,
+        series: "3-5",
+        defaultSets: 3,
+        reps: "8-12",
+        rest: 90,
+        rpe: "8-9"
+      });
+      renderEditSessionModal();
+    }
+
+    function removeDraftSessionItem(idx) {
+      if (!editingSessionDraft) return;
+      editingSessionDraft.items.splice(idx, 1);
+      renderEditSessionModal();
+    }
+
+    function moveDraftSessionItem(idx, dir) {
+      if (!editingSessionDraft) return;
+      const target = idx + dir;
+      if (target < 0 || target >= editingSessionDraft.items.length) return;
+      const arr = editingSessionDraft.items;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      renderEditSessionModal();
+    }
+
+    function saveEditedSession() {
+      if (!editingSessionDraft) return;
+      const prog = programs[editingSessionDraft.progId];
+      if (!prog) return;
+
+      const newName = editingSessionDraft.name.trim();
+      if (!newName) return showToast("Entre un nom de séance");
+
+      const oldName = editingSessionDraft.originalName;
+      if (newName !== oldName && prog.sessions[newName]) {
+        return showToast("Une séance porte déjà ce nom");
+      }
+
+      if (oldName && oldName !== newName) {
+        delete prog.sessions[oldName];
+      }
+
+      prog.sessions[newName] = editingSessionDraft.items.map(it => ({ ...it }));
+      state.progId = editingSessionDraft.progId;
+      state.sessionName = newName;
+      saveAll();
+      closeEditSessionModal();
+      render();
+      showToast(oldName ? "Séance modifiée" : "Séance créée");
+    }
+
+    function deleteSessionFromBank(progId, sName) {
+      const prog = programs[progId];
+      if (!prog || !prog.sessions[sName]) return;
+      if (!confirm(`Supprimer la séance « ${sName} » ?`)) return;
+      delete prog.sessions[sName];
+      if (state.progId === progId && state.sessionName === sName) {
+        state.sessionName = Object.keys(prog.sessions)[0] || "";
+      }
+      saveAll();
+      render();
+      showToast("Séance supprimée");
+    }
+
+    // --- SOUS-ONGLET C : PROGRAMMES (CRÉER, RENOMMER, SUPPRIMER) ---
+    function renderBankPrograms(main, subNavHtml, progKeys) {
       const progRowsHtml = Object.entries(programs).map(([k, p]) => {
         const sessCount = Object.keys(p.sessions || {}).length;
         return `
           <div class="exo-mini-item">
-            <div style="min-width:0;">
+            <div style="min-width:0; flex:1;">
               <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
               <div class="muted" style="font-size:0.73rem;">${sessCount} séance(s) · ${Object.keys(p.sessions || {}).join(", ") || "Aucune"}</div>
             </div>
-            ${progKeys.length > 1
-              ? `<button class="btn btn-secondary btn-sm" onclick="deleteProgramFromBank('${k}')">Suppr.</button>`
-              : `<span class="tag">Actif</span>`}
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button class="btn btn-secondary btn-xs" onclick="renameProgramFromBank('${k}')">✎ Renommer</button>
+              ${progKeys.length > 1
+                ? `<button class="btn btn-danger-soft btn-xs" onclick="deleteProgramFromBank('${k}')">Suppr.</button>`
+                : ""}
+            </div>
           </div>
         `;
       }).join("");
 
-      const targetProg = programs[bankTargetProgId];
-      const sessionRowsHtml = Object.entries(targetProg.sessions || {}).map(([sName, items]) => `
-        <div class="exo-mini-item">
-          <div style="min-width:0;">
-            <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sName)}</div>
-            <div class="muted" style="font-size:0.73rem;">${items.length} exercice(s) : ${items.map(it => getExo(it.exoId).nom).join(", ") || "Vide"}</div>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="deleteSessionFromBank('${bankTargetProgId}', '${escapeAttr(sName)}')">Suppr.</button>
-        </div>
-      `).join("");
-
-      const exoPickerHtml = exercises.map(e => `
-        <label class="exo-picker-row">
-          <input type="checkbox" class="new-session-exo-cb" value="${e.id}" />
-          <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(e.nom)}</span>
-          <span class="muted" style="font-size:0.7rem;">${(e.muscles || [])[0] || ""}</span>
-        </label>
-      `).join("");
-
-      const rowsHtml = exercises.map(e => `
-        <div class="exo-mini-item">
-          <div style="min-width:0;">
-            <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${e.nom}</div>
-            <div class="muted" style="font-size:0.73rem;">${e.pattern || ""} · ${(e.muscles || []).join(", ")}</div>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="deleteExercise('${e.id}')">Suppr.</button>
-        </div>
-      `).join("");
-
       main.innerHTML = `
+        ${subNavHtml}
+
         <div class="card">
-          <h2>Gérer les programmes (${progKeys.length})</h2>
+          <h2>Créer un programme</h2>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
             <div>
               <label for="newProgName">Nom du nouveau programme</label>
@@ -1654,109 +2167,16 @@
             </div>
             <div>
               <label for="newProgInitSessions">Séances initiales (séparées par virgule, optionnel)</label>
-              <input id="newProgInitSessions" type="text" placeholder="ex: Upper A, Lower A, Upper B, Lower B" />
+              <input id="newProgInitSessions" type="text" placeholder="ex: Séance A, Séance B" />
             </div>
             <button class="btn btn-primary" onclick="addProgramFromBank()">+ Créer le programme</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">
+        </div>
+
+        <div class="card">
+          <h2>Mes programmes (${progKeys.length})</h2>
+          <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
             ${progRowsHtml}
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Gérer les séances</h2>
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-            <div>
-              <label for="bankTargetProgSel">Programme concerné</label>
-              <select id="bankTargetProgSel" onchange="bankTargetProgId=this.value; render();">
-                ${Object.entries(programs).map(([k, p]) => `<option value="${k}" ${bankTargetProgId === k ? "selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}
-              </select>
-            </div>
-
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              ${sessionRowsHtml || `<div class="muted" style="font-size:0.8rem;">Aucune séance dans ce programme.</div>`}
-            </div>
-
-            <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px; display:flex; flex-direction:column; gap:8px;">
-              <div>
-                <label for="newSessionName">Nom de la nouvelle séance</label>
-                <input id="newSessionName" type="text" placeholder="ex: Séance D — Rappel Bras & Épaules" />
-              </div>
-              <div class="grid-2">
-                <div>
-                  <label for="newSessionSeries">Séries / exo</label>
-                  <input id="newSessionSeries" type="text" value="3-5" placeholder="ex: 3-5" />
-                </div>
-                <div>
-                  <label for="newSessionReps">Reps / exo</label>
-                  <input id="newSessionReps" type="text" value="8-12" placeholder="ex: 8-12" />
-                </div>
-              </div>
-              <div class="grid-2">
-                <div>
-                  <label for="newSessionRest">Repos (sec)</label>
-                  <input id="newSessionRest" type="number" value="90" min="15" max="600" step="15" />
-                </div>
-                <div>
-                  <label for="newSessionRpe">RPE cible</label>
-                  <input id="newSessionRpe" type="text" value="8-9" placeholder="ex: 8-9" />
-                </div>
-              </div>
-              <div>
-                <label>Exercices à inclure dans la séance</label>
-                <div class="exo-picker-box">${exoPickerHtml}</div>
-              </div>
-              <button class="btn btn-primary" onclick="addSessionFromBank()">+ Créer la séance</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Ajouter un exercice à la banque</h2>
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-            <div>
-              <label for="newExoName">Nom de l'exercice</label>
-              <input id="newExoName" type="text" placeholder="ex: Tirage horizontal poulie" />
-            </div>
-            <div class="grid-2">
-              <div>
-                <label for="newExoPattern">Pattern / Catégorie</label>
-                <input id="newExoPattern" type="text" placeholder="ex: Tirage horizontal" />
-              </div>
-              <div>
-                <label for="newExoMuscles">Muscles (séparés par virgule)</label>
-                <input id="newExoMuscles" type="text" placeholder="ex: Dos, Biceps" />
-              </div>
-            </div>
-            <div>
-              <label for="newExoYt">Lien YouTube (optionnel)</label>
-              <input id="newExoYt" type="text" placeholder="https://youtu.be/..." />
-            </div>
-            <div>
-              <label for="newExoTip">Conseil pratique (optionnel)</label>
-              <input id="newExoTip" type="text" placeholder="ex: Contrôle 2-3s à la descente" />
-            </div>
-            <button class="btn btn-primary" onclick="addExercise()">+ Ajouter l'exercice</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Sauvegarde & transfert (JSON)</h2>
-          <p class="muted" style="margin:4px 0 10px;">Exporte tes programmes, ta banque d'exercices et ton historique Programme Alex pour les sauvegarder ou les importer.</p>
-          <div class="grid-2">
-            <button class="btn btn-secondary btn-sm" onclick="exportJson()">⬇ Exporter JSON</button>
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFileInp').click()">⬆ Importer JSON</button>
-          </div>
-          <input id="importFileInp" type="file" accept="application/json" style="display:none;" onchange="importJson(event)" />
-        </div>
-
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h2>Banque (${exercises.length} exercices)</h2>
-            <button class="btn btn-secondary btn-sm" onclick="resetBank()">Réinitialiser</button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px; max-height:320px; overflow-y:auto;">
-            ${rowsHtml}
           </div>
         </div>
       `;
@@ -1783,9 +2203,21 @@
       showToast("Programme créé");
     }
 
+    function renameProgramFromBank(progId) {
+      const prog = programs[progId];
+      if (!prog) return;
+      const next = prompt("Nouveau nom du programme :", prog.name);
+      if (!next || !next.trim()) return;
+      prog.name = next.trim();
+      saveAll();
+      render();
+      showToast("Programme renommé");
+    }
+
     function deleteProgramFromBank(progId) {
       const keys = Object.keys(programs);
       if (keys.length <= 1) return showToast("Garde au moins un programme");
+      if (!confirm(`Supprimer le programme « ${programs[progId].name} » ?`)) return;
       delete programs[progId];
       if (state.progId === progId) {
         state.progId = Object.keys(programs)[0];
@@ -1799,84 +2231,38 @@
       showToast("Programme supprimé");
     }
 
-    function addSessionFromBank() {
-      const progId = document.getElementById("bankTargetProgSel").value;
-      const prog = programs[progId];
-      if (!prog) return;
+    // --- SOUS-ONGLET D : SAUVEGARDE & TRANSFERT JSON ---
+    function renderBankBackup(main, subNavHtml) {
+      main.innerHTML = `
+        ${subNavHtml}
 
-      const sName = document.getElementById("newSessionName").value.trim();
-      if (!sName) return showToast("Entre un nom de séance");
-      if (prog.sessions[sName]) return showToast("Cette séance existe déjà dans ce programme");
+        <div class="card">
+          <h2>Sauvegarde & transfert (JSON)</h2>
+          <p class="muted" style="margin:4px 0 12px;">Exporte toute ta base personnalisée (exercices, liens YouTube, alternatives, séances, programmes et historique) pour la sauvegarder ou la restaurer.</p>
+          <div class="grid-2">
+            <button class="btn btn-secondary btn-sm" onclick="exportJson()">⬇ Exporter JSON</button>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFileInp').click()">⬆ Importer JSON</button>
+          </div>
+          <input id="importFileInp" type="file" accept="application/json" style="display:none;" onchange="importJson(event)" />
+        </div>
 
-      const series = document.getElementById("newSessionSeries").value.trim() || "3-5";
-      const reps = document.getElementById("newSessionReps").value.trim() || "8-12";
-      const rest = parseInt(document.getElementById("newSessionRest").value, 10) || 90;
-      const rpe = document.getElementById("newSessionRpe").value.trim() || "8-9";
-
-      const checked = Array.from(document.querySelectorAll(".new-session-exo-cb:checked")).map(cb => cb.value);
-      prog.sessions[sName] = checked.map(exoId => ({
-        exoId,
-        series,
-        defaultSets: 3,
-        reps,
-        rest,
-        rpe
-      }));
-
-      state.progId = progId;
-      state.sessionName = sName;
-      saveAll();
-      render();
-      showToast("Séance créée");
-    }
-
-    function deleteSessionFromBank(progId, sName) {
-      const prog = programs[progId];
-      if (!prog || !prog.sessions[sName]) return;
-      delete prog.sessions[sName];
-      if (state.progId === progId && state.sessionName === sName) {
-        state.sessionName = Object.keys(prog.sessions)[0] || "";
-      }
-      saveAll();
-      render();
-      showToast("Séance supprimée");
-    }
-
-    function addExercise() {
-      const nom = document.getElementById("newExoName").value.trim();
-      if (!nom) return showToast("Entre un nom d'exercice");
-      const pattern = document.getElementById("newExoPattern").value.trim() || "Général";
-      const musclesRaw = document.getElementById("newExoMuscles").value.trim();
-      const muscles = musclesRaw ? musclesRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Dos"];
-      const yt = document.getElementById("newExoYt").value.trim();
-      const conseil = document.getElementById("newExoTip").value.trim();
-
-      exercises.unshift({
-        id: "exo_" + Date.now(),
-        nom,
-        pattern,
-        muscles,
-        equip: "Personnalisé",
-        yt,
-        conseil
-      });
-      saveAll();
-      render();
-      showToast("Exercice ajouté");
-    }
-
-    function deleteExercise(id) {
-      exercises = exercises.filter(e => e.id !== id);
-      saveAll();
-      render();
-      showToast("Exercice supprimé");
+        <div class="card">
+          <h2>Réinitialiser les données par défaut</h2>
+          <p class="muted" style="margin:4px 0 12px;">Restaure les exercices et programmes d'origine (ton historique est conservé).</p>
+          <button class="btn btn-danger-soft btn-sm" onclick="resetBank()">↺ Réinitialiser exercices & programmes</button>
+        </div>
+      `;
     }
 
     function resetBank() {
+      if (!confirm("Restaurer les exercices et programmes par défaut ?")) return;
       exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+      programs = JSON.parse(JSON.stringify(DEFAULT_PROGRAMS));
+      state.progId = "prog2";
+      state.sessionName = "Séance A";
       saveAll();
       render();
-      showToast("Banque réinitialisée");
+      showToast("Base réinitialisée");
     }
 
     function exportJson() {
@@ -1938,4 +2324,9 @@
     render();
   </script>
 </body>
-</html>
+</html>'''
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Fichier index.html généré avec succès.")
